@@ -169,38 +169,46 @@ class TechShop:
         print("Це навчальний розрахунок. Оплата не проводиться.")
         return summary
 
-    def run(self):
-        while True:
-            print("\n=== TechShop ===")
-            print("1 — Переглянути каталог")
-            print("2 — Додати товар до кошика")
-            print("3 — Переглянути кошик")
-            print("4 — Оформити замовлення")
-            print("0 — Вийти")
+    def show_menu(self):
+        print("\n=== TechShop ===")
+        print("1 — Переглянути каталог")
+        print("2 — Додати товар до кошика")
+        print("3 — Переглянути кошик")
+        print("4 — Оформити замовлення")
+        print("0 — Вийти")
 
+    def add_product_from_input(self):
+        code = input("Введіть код товару: ")
+        quantity = input("Введіть кількість: ")
+
+        try:
+            self.add_to_cart(code, quantity)
+        except ValueError as error:
+            print(f"Помилка: {error}")
+        else:
+            print("Товар додано до кошика.")
+
+    def run(self):
+        handlers = {
+            "1": self.show_catalog,
+            "2": self.add_product_from_input,
+            "3": self.show_cart,
+            "4": self.checkout,
+        }
+
+        while True:
+            self.show_menu()
             choice = input("Оберіть дію: ").strip()
 
-            if choice == "1":
-                self.show_catalog()
-            elif choice == "2":
-                code = input("Введіть код товару: ")
-                quantity = input("Введіть кількість: ")
-
-                try:
-                    self.add_to_cart(code, quantity)
-                except ValueError as error:
-                    print(f"Помилка: {error}")
-                else:
-                    print("Товар додано до кошика.")
-            elif choice == "3":
-                self.show_cart()
-            elif choice == "4":
-                self.checkout()
-            elif choice == "0":
+            if choice == "0":
                 print("Роботу завершено.")
                 break
-            else:
+
+            handler = handlers.get(choice)
+            if handler is None:
                 print("Невідомий пункт меню")
+            else:
+                handler()
 
 
 if __name__ == "__main__":
