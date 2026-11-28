@@ -1,0 +1,516 @@
+2805b2e Simplify menu command dispatch
+
+diff --git a/shop.py b/shop.py
+index 30b18fc..151878a 100644
+--- a/shop.py
++++ b/shop.py
+@@ -169,38 +169,46 @@ class TechShop:
+         print("Це навчальний розрахунок. Оплата не проводиться.")
+         return summary
+ 
++    def show_menu(self):
++        print("\n=== TechShop ===")
++        print("1 — Переглянути каталог")
++        print("2 — Додати товар до кошика")
++        print("3 — Переглянути кошик")
++        print("4 — Оформити замовлення")
++        print("0 — Вийти")
++
++    def add_product_from_input(self):
++        code = input("Введіть код товару: ")
++        quantity = input("Введіть кількість: ")
++
++        try:
++            self.add_to_cart(code, quantity)
++        except ValueError as error:
++            print(f"Помилка: {error}")
++        else:
++            print("Товар додано до кошика.")
++
+     def run(self):
+-        while True:
+-            print("\n=== TechShop ===")
+-            print("1 — Переглянути каталог")
+-            print("2 — Додати товар до кошика")
+-            print("3 — Переглянути кошик")
+-            print("4 — Оформити замовлення")
+-            print("0 — Вийти")
++        handlers = {
++            "1": self.show_catalog,
++            "2": self.add_product_from_input,
++            "3": self.show_cart,
++            "4": self.checkout,
++        }
+ 
++        while True:
++            self.show_menu()
+             choice = input("Оберіть дію: ").strip()
+ 
+-            if choice == "1":
+-                self.show_catalog()
+-            elif choice == "2":
+-                code = input("Введіть код товару: ")
+-                quantity = input("Введіть кількість: ")
+-
+-                try:
+-                    self.add_to_cart(code, quantity)
+-                except ValueError as error:
+-                    print(f"Помилка: {error}")
+-                else:
+-                    print("Товар додано до кошика.")
+-            elif choice == "3":
+-                self.show_cart()
+-            elif choice == "4":
+-                self.checkout()
+-            elif choice == "0":
++            if choice == "0":
+                 print("Роботу завершено.")
+                 break
+-            else:
++
++            handler = handlers.get(choice)
++            if handler is None:
+                 print("Невідомий пункт меню")
++            else:
++                handler()
+ 
+ 
+ if __name__ == "__main__":
+6b05b97 Extract pricing policy class
+
+diff --git a/shop.py b/shop.py
+index 98bb268..30b18fc 100644
+--- a/shop.py
++++ b/shop.py
+@@ -1,6 +1,30 @@
+ from decimal import Decimal, ROUND_HALF_UP
+ 
+ 
++class PricingPolicy:
++    @staticmethod
++    def calculate_totals(subtotal):
++        if subtotal >= Decimal("30000"):
++            discount_rate = Decimal("0.10")
++        elif subtotal >= Decimal("10000"):
++            discount_rate = Decimal("0.05")
++        else:
++            discount_rate = Decimal("0")
++
++        discount = (subtotal * discount_rate).quantize(
++            Decimal("0.01"), rounding=ROUND_HALF_UP
++        )
++        after_discount = subtotal - discount
++
++        if after_discount >= Decimal("20000"):
++            delivery = Decimal("0.00")
++        else:
++            delivery = Decimal("150.00")
++
++        total = after_discount + delivery
++        return discount_rate, discount, after_discount, delivery, total
++
++
+ class TechShop:
+     def __init__(self):
+         self.catalog = {
+@@ -26,6 +50,7 @@ class TechShop:
+             },
+         }
+         self.cart = {}
++        self.pricing_policy = PricingPolicy()
+ 
+     def show_catalog(self):
+         print("\n=== Каталог товарів ===")
+@@ -61,25 +86,7 @@ class TechShop:
+         self.cart[code] = self.cart.get(code, 0) + quantity
+ 
+     def calculate_totals(self, subtotal):
+-        if subtotal >= Decimal("30000"):
+-            discount_rate = Decimal("0.10")
+-        elif subtotal >= Decimal("10000"):
+-            discount_rate = Decimal("0.05")
+-        else:
+-            discount_rate = Decimal("0")
+-
+-        discount = (subtotal * discount_rate).quantize(
+-            Decimal("0.01"), rounding=ROUND_HALF_UP
+-        )
+-        after_discount = subtotal - discount
+-
+-        if after_discount >= Decimal("20000"):
+-            delivery = Decimal("0.00")
+-        else:
+-            delivery = Decimal("150.00")
+-
+-        total = after_discount + delivery
+-        return discount_rate, discount, after_discount, delivery, total
++        return self.pricing_policy.calculate_totals(subtotal)
+ 
+     def build_cart_items(self):
+         items = []
+425d3b0 Extract cart summary and output methods
+
+diff --git a/shop.py b/shop.py
+index 6bebb36..98bb268 100644
+--- a/shop.py
++++ b/shop.py
+@@ -81,83 +81,53 @@ class TechShop:
+         total = after_discount + delivery
+         return discount_rate, discount, after_discount, delivery, total
+ 
+-    def show_cart(self):
+-        print("\n=== Кошик ===")
+-
+-        if not self.cart:
+-            print("Кошик порожній.")
+-            return
+-
+-        subtotal = Decimal("0.00")
++    def build_cart_items(self):
++        items = []
+ 
+         for code, quantity in self.cart.items():
+             product = self.catalog[code]
+-            line_total = product["price"] * quantity
+-            subtotal += line_total
+-
+-            print(
+-                f"{product['name']}: {quantity} шт. × "
+-                f"{product['price']:.2f} грн = {line_total:.2f} грн"
+-            )
+-
+-        discount_rate, discount, after_discount, delivery, total = (
+-            self.calculate_totals(subtotal)
+-        )
+-
+-        print(f"Сума товарів: {subtotal:.2f} грн")
+-        print(f"Знижка ({discount_rate * 100:.0f}%): {discount:.2f} грн")
+-        print(f"Після знижки: {after_discount:.2f} грн")
+-        print(f"Доставка: {delivery:.2f} грн")
+-        print(f"До сплати: {total:.2f} грн")
+-
+-    def checkout(self):
+-        print("\n=== Підсумок замовлення ===")
+-
+-        if not self.cart:
+-            print("Оформлення недоступне: кошик порожній.")
+-            return None
+-
+-        subtotal = Decimal("0.00")
+-        item_count = 0
+-        lines = []
+-
+-        for code, quantity in self.cart.items():
+-            product = self.catalog[code]
+-            line_total = product["price"] * quantity
+-
+-            lines.append(
++            items.append(
+                 {
+                     "code": code,
+                     "name": product["name"],
+                     "quantity": quantity,
+                     "price": product["price"],
+-                    "line_total": line_total,
++                    "line_total": product["price"] * quantity,
+                 }
+             )
+ 
+-            subtotal += line_total
+-            item_count += quantity
++        return items
+ 
+-        discount_rate, discount, after_discount, delivery, total = (
+-            self.calculate_totals(subtotal)
+-        )
+-
+-        for line in lines:
++    def print_items(self, items):
++        for item in items:
+             print(
+-                f"{line['name']}: {line['quantity']} шт. × "
+-                f"{line['price']:.2f} грн = {line['line_total']:.2f} грн"
++                f"{item['name']}: {item['quantity']} шт. × "
++                f"{item['price']:.2f} грн = {item['line_total']:.2f} грн"
+             )
+ 
+-        print(f"Кількість товарів: {item_count}")
+-        print(f"Сума товарів: {subtotal:.2f} грн")
+-        print(f"Знижка ({discount_rate * 100:.0f}%): {discount:.2f} грн")
+-        print(f"Після знижки: {after_discount:.2f} грн")
+-        print(f"Доставка: {delivery:.2f} грн")
+-        print(f"До сплати: {total:.2f} грн")
+-        print("Це навчальний розрахунок. Оплата не проводиться.")
++    def print_totals(self, summary):
++        print(f"Сума товарів: {summary['subtotal']:.2f} грн")
++        print(
++            f"Знижка ({summary['discount_rate'] * 100:.0f}%): "
++            f"{summary['discount']:.2f} грн"
++        )
++        print(f"Після знижки: {summary['after_discount']:.2f} грн")
++        print(f"Доставка: {summary['delivery']:.2f} грн")
++        print(f"До сплати: {summary['total']:.2f} грн")
++
++    def build_summary(self):
++        items = self.build_cart_items()
++        subtotal = sum(
++            (item["line_total"] for item in items),
++            Decimal("0.00"),
++        )
++        item_count = sum(item["quantity"] for item in items)
++        discount_rate, discount, after_discount, delivery, total = (
++            self.calculate_totals(subtotal)
++        )
+ 
+         return {
+-            "items": lines,
++            "items": items,
+             "item_count": item_count,
+             "subtotal": subtotal,
+             "discount_rate": discount_rate,
+@@ -167,6 +137,31 @@ class TechShop:
+             "total": total,
+         }
+ 
++    def show_cart(self):
++        print("\n=== Кошик ===")
++
++        if not self.cart:
++            print("Кошик порожній.")
++            return
++
++        summary = self.build_summary()
++        self.print_items(summary["items"])
++        self.print_totals(summary)
++
++    def checkout(self):
++        print("\n=== Підсумок замовлення ===")
++
++        if not self.cart:
++            print("Оформлення недоступне: кошик порожній.")
++            return None
++
++        summary = self.build_summary()
++        self.print_items(summary["items"])
++        print(f"Кількість товарів: {summary['item_count']}")
++        self.print_totals(summary)
++        print("Це навчальний розрахунок. Оплата не проводиться.")
++        return summary
++
+     def run(self):
+         while True:
+             print("\n=== TechShop ===")
+ef13d2f Extract shared financial calculation
+
+diff --git a/shop.py b/shop.py
+index e674eb1..6bebb36 100644
+--- a/shop.py
++++ b/shop.py
+@@ -28,7 +28,7 @@ class TechShop:
+         self.cart = {}
+ 
+     def show_catalog(self):
+-        print("\n=== Каталог техніки ===")
++        print("\n=== Каталог товарів ===")
+         for code, product in self.catalog.items():
+             print(
+                 f"{code}: {product['name']} — "
+@@ -43,24 +43,43 @@ class TechShop:
+ 
+         if isinstance(quantity, str):
+             try:
+-                parsed_quantity = int(quantity)
++                quantity = int(quantity)
+             except ValueError:
+                 raise ValueError(
+                     "Кількість повинна бути додатним цілим числом."
+                 ) from None
+-        elif type(quantity) is int:
+-            parsed_quantity = quantity
+-        else:
++        elif type(quantity) is not int:
+             raise ValueError(
+                 "Кількість повинна бути додатним цілим числом."
+             )
+ 
+-        if parsed_quantity <= 0:
++        if quantity <= 0:
+             raise ValueError(
+                 "Кількість повинна бути додатним цілим числом."
+             )
+ 
+-        self.cart[code] = self.cart.get(code, 0) + parsed_quantity
++        self.cart[code] = self.cart.get(code, 0) + quantity
++
++    def calculate_totals(self, subtotal):
++        if subtotal >= Decimal("30000"):
++            discount_rate = Decimal("0.10")
++        elif subtotal >= Decimal("10000"):
++            discount_rate = Decimal("0.05")
++        else:
++            discount_rate = Decimal("0")
++
++        discount = (subtotal * discount_rate).quantize(
++            Decimal("0.01"), rounding=ROUND_HALF_UP
++        )
++        after_discount = subtotal - discount
++
++        if after_discount >= Decimal("20000"):
++            delivery = Decimal("0.00")
++        else:
++            delivery = Decimal("150.00")
++
++        total = after_discount + delivery
++        return discount_rate, discount, after_discount, delivery, total
+ 
+     def show_cart(self):
+         print("\n=== Кошик ===")
+@@ -77,36 +96,16 @@ class TechShop:
+             subtotal += line_total
+ 
+             print(
+-                f"{product['name']} ({code}): "
+-                f"{quantity} шт. × {product['price']:.2f} грн "
+-                f"= {line_total:.2f} грн"
++                f"{product['name']}: {quantity} шт. × "
++                f"{product['price']:.2f} грн = {line_total:.2f} грн"
+             )
+ 
+-        if subtotal >= Decimal("30000.00"):
+-            discount_rate = Decimal("0.10")
+-        elif subtotal >= Decimal("10000.00"):
+-            discount_rate = Decimal("0.05")
+-        else:
+-            discount_rate = Decimal("0.00")
+-
+-        discount = (subtotal * discount_rate).quantize(
+-            Decimal("0.01"),
+-            rounding=ROUND_HALF_UP,
++        discount_rate, discount, after_discount, delivery, total = (
++            self.calculate_totals(subtotal)
+         )
+-        after_discount = subtotal - discount
+-
+-        if after_discount >= Decimal("20000.00"):
+-            delivery = Decimal("0.00")
+-        else:
+-            delivery = Decimal("150.00")
+-
+-        total = after_discount + delivery
+ 
+         print(f"Сума товарів: {subtotal:.2f} грн")
+-        print(
+-            f"Знижка ({discount_rate * 100:.0f}%): "
+-            f"{discount:.2f} грн"
+-        )
++        print(f"Знижка ({discount_rate * 100:.0f}%): {discount:.2f} грн")
+         print(f"Після знижки: {after_discount:.2f} грн")
+         print(f"Доставка: {delivery:.2f} грн")
+         print(f"До сплати: {total:.2f} грн")
+@@ -125,8 +124,6 @@ class TechShop:
+         for code, quantity in self.cart.items():
+             product = self.catalog[code]
+             line_total = product["price"] * quantity
+-            subtotal += line_total
+-            item_count += quantity
+ 
+             lines.append(
+                 {
+@@ -138,40 +135,22 @@ class TechShop:
+                 }
+             )
+ 
+-        if subtotal >= Decimal("30000.00"):
+-            discount_rate = Decimal("0.10")
+-        elif subtotal >= Decimal("10000.00"):
+-            discount_rate = Decimal("0.05")
+-        else:
+-            discount_rate = Decimal("0.00")
++            subtotal += line_total
++            item_count += quantity
+ 
+-        discount = (subtotal * discount_rate).quantize(
+-            Decimal("0.01"),
+-            rounding=ROUND_HALF_UP,
++        discount_rate, discount, after_discount, delivery, total = (
++            self.calculate_totals(subtotal)
+         )
+-        after_discount = subtotal - discount
+-
+-        if after_discount >= Decimal("20000.00"):
+-            delivery = Decimal("0.00")
+-        else:
+-            delivery = Decimal("150.00")
+-
+-        total = after_discount + delivery
+ 
+         for line in lines:
+             print(
+-                f"{line['name']} ({line['code']}): "
+-                f"{line['quantity']} шт. × "
+-                f"{line['price']:.2f} грн "
+-                f"= {line['line_total']:.2f} грн"
++                f"{line['name']}: {line['quantity']} шт. × "
++                f"{line['price']:.2f} грн = {line['line_total']:.2f} грн"
+             )
+ 
+-        print(f"Кількість одиниць товару: {item_count}")
++        print(f"Кількість товарів: {item_count}")
+         print(f"Сума товарів: {subtotal:.2f} грн")
+-        print(
+-            f"Знижка ({discount_rate * 100:.0f}%): "
+-            f"{discount:.2f} грн"
+-        )
++        print(f"Знижка ({discount_rate * 100:.0f}%): {discount:.2f} грн")
+         print(f"Після знижки: {after_discount:.2f} грн")
+         print(f"Доставка: {delivery:.2f} грн")
+         print(f"До сплати: {total:.2f} грн")
+@@ -190,18 +169,17 @@ class TechShop:
+ 
+     def run(self):
+         while True:
+-            print("\n=== Інтернет-магазин техніки ===")
+-            print("1. Переглянути каталог")
+-            print("2. Додати товар у кошик")
+-            print("3. Переглянути кошик")
+-            print("4. Сформувати підсумок замовлення")
+-            print("0. Вийти")
++            print("\n=== TechShop ===")
++            print("1 — Переглянути каталог")
++            print("2 — Додати товар до кошика")
++            print("3 — Переглянути кошик")
++            print("4 — Оформити замовлення")
++            print("0 — Вийти")
+ 
+             choice = input("Оберіть дію: ").strip()
+ 
+             if choice == "1":
+                 self.show_catalog()
+-
+             elif choice == "2":
+                 code = input("Введіть код товару: ")
+                 quantity = input("Введіть кількість: ")
+@@ -212,20 +190,16 @@ class TechShop:
+                     print(f"Помилка: {error}")
+                 else:
+                     print("Товар додано до кошика.")
+-
+             elif choice == "3":
+                 self.show_cart()
+-
+             elif choice == "4":
+                 self.checkout()
+-
+             elif choice == "0":
+                 print("Роботу завершено.")
+                 break
+-
+             else:
+-                print("Невідомий пункт меню. Спробуйте ще раз.")
++                print("Невідомий пункт меню")
+ 
+ 
+ if __name__ == "__main__":
+-    TechShop().run()
+\ No newline at end of file
++    TechShop().run()
