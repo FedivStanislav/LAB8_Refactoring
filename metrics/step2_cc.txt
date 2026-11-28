@@ -1,0 +1,16 @@
+shop.py
+    M 165:4 TechShop.run - B (9)
+    M 38:4 TechShop.add_to_cart - B (6)
+    C 4:0 TechShop - A (4)
+    M 63:4 TechShop.calculate_totals - A (4)
+    M 118:4 TechShop.build_summary - A (3)
+    M 30:4 TechShop.show_catalog - A (2)
+    M 84:4 TechShop.build_cart_items - A (2)
+    M 101:4 TechShop.print_items - A (2)
+    M 140:4 TechShop.show_cart - A (2)
+    M 151:4 TechShop.checkout - A (2)
+    M 5:4 TechShop.__init__ - A (1)
+    M 108:4 TechShop.print_totals - A (1)
+
+12 blocks (classes, functions, methods) analyzed.
+Average complexity: A (3.1666666666666665)

@@ -81,83 +81,53 @@ class TechShop:
         total = after_discount + delivery
         return discount_rate, discount, after_discount, delivery, total
 
-    def show_cart(self):
-        print("\n=== Кошик ===")
-
-        if not self.cart:
-            print("Кошик порожній.")
-            return
-
-        subtotal = Decimal("0.00")
+    def build_cart_items(self):
+        items = []
 
         for code, quantity in self.cart.items():
             product = self.catalog[code]
-            line_total = product["price"] * quantity
-            subtotal += line_total
-
-            print(
-                f"{product['name']}: {quantity} шт. × "
-                f"{product['price']:.2f} грн = {line_total:.2f} грн"
-            )
-
-        discount_rate, discount, after_discount, delivery, total = (
-            self.calculate_totals(subtotal)
-        )
-
-        print(f"Сума товарів: {subtotal:.2f} грн")
-        print(f"Знижка ({discount_rate * 100:.0f}%): {discount:.2f} грн")
-        print(f"Після знижки: {after_discount:.2f} грн")
-        print(f"Доставка: {delivery:.2f} грн")
-        print(f"До сплати: {total:.2f} грн")
-
-    def checkout(self):
-        print("\n=== Підсумок замовлення ===")
-
-        if not self.cart:
-            print("Оформлення недоступне: кошик порожній.")
-            return None
-
-        subtotal = Decimal("0.00")
-        item_count = 0
-        lines = []
-
-        for code, quantity in self.cart.items():
-            product = self.catalog[code]
-            line_total = product["price"] * quantity
-
-            lines.append(
+            items.append(
                 {
                     "code": code,
                     "name": product["name"],
                     "quantity": quantity,
                     "price": product["price"],
-                    "line_total": line_total,
+                    "line_total": product["price"] * quantity,
                 }
             )
 
-            subtotal += line_total
-            item_count += quantity
+        return items
 
+    def print_items(self, items):
+        for item in items:
+            print(
+                f"{item['name']}: {item['quantity']} шт. × "
+                f"{item['price']:.2f} грн = {item['line_total']:.2f} грн"
+            )
+
+    def print_totals(self, summary):
+        print(f"Сума товарів: {summary['subtotal']:.2f} грн")
+        print(
+            f"Знижка ({summary['discount_rate'] * 100:.0f}%): "
+            f"{summary['discount']:.2f} грн"
+        )
+        print(f"Після знижки: {summary['after_discount']:.2f} грн")
+        print(f"Доставка: {summary['delivery']:.2f} грн")
+        print(f"До сплати: {summary['total']:.2f} грн")
+
+    def build_summary(self):
+        items = self.build_cart_items()
+        subtotal = sum(
+            (item["line_total"] for item in items),
+            Decimal("0.00"),
+        )
+        item_count = sum(item["quantity"] for item in items)
         discount_rate, discount, after_discount, delivery, total = (
             self.calculate_totals(subtotal)
         )
 
-        for line in lines:
-            print(
-                f"{line['name']}: {line['quantity']} шт. × "
-                f"{line['price']:.2f} грн = {line['line_total']:.2f} грн"
-            )
-
-        print(f"Кількість товарів: {item_count}")
-        print(f"Сума товарів: {subtotal:.2f} грн")
-        print(f"Знижка ({discount_rate * 100:.0f}%): {discount:.2f} грн")
-        print(f"Після знижки: {after_discount:.2f} грн")
-        print(f"Доставка: {delivery:.2f} грн")
-        print(f"До сплати: {total:.2f} грн")
-        print("Це навчальний розрахунок. Оплата не проводиться.")
-
         return {
-            "items": lines,
+            "items": items,
             "item_count": item_count,
             "subtotal": subtotal,
             "discount_rate": discount_rate,
@@ -166,6 +136,31 @@ class TechShop:
             "delivery": delivery,
             "total": total,
         }
+
+    def show_cart(self):
+        print("\n=== Кошик ===")
+
+        if not self.cart:
+            print("Кошик порожній.")
+            return
+
+        summary = self.build_summary()
+        self.print_items(summary["items"])
+        self.print_totals(summary)
+
+    def checkout(self):
+        print("\n=== Підсумок замовлення ===")
+
+        if not self.cart:
+            print("Оформлення недоступне: кошик порожній.")
+            return None
+
+        summary = self.build_summary()
+        self.print_items(summary["items"])
+        print(f"Кількість товарів: {summary['item_count']}")
+        self.print_totals(summary)
+        print("Це навчальний розрахунок. Оплата не проводиться.")
+        return summary
 
     def run(self):
         while True:

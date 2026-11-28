@@ -1,0 +1,12 @@
+shop.py
+    LOC: 200
+    LLOC: 112
+    SLOC: 169
+    Comments: 0
+    Single comments: 0
+    Multi: 0
+    Blank: 31
+    - Comment Stats
+        (C % L): 0%
+        (C % S): 0%
+        (C + M % L): 0%
