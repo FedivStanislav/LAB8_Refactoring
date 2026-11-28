@@ -1,6 +1,30 @@
 from decimal import Decimal, ROUND_HALF_UP
 
 
+class PricingPolicy:
+    @staticmethod
+    def calculate_totals(subtotal):
+        if subtotal >= Decimal("30000"):
+            discount_rate = Decimal("0.10")
+        elif subtotal >= Decimal("10000"):
+            discount_rate = Decimal("0.05")
+        else:
+            discount_rate = Decimal("0")
+
+        discount = (subtotal * discount_rate).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        after_discount = subtotal - discount
+
+        if after_discount >= Decimal("20000"):
+            delivery = Decimal("0.00")
+        else:
+            delivery = Decimal("150.00")
+
+        total = after_discount + delivery
+        return discount_rate, discount, after_discount, delivery, total
+
+
 class TechShop:
     def __init__(self):
         self.catalog = {
@@ -26,6 +50,7 @@ class TechShop:
             },
         }
         self.cart = {}
+        self.pricing_policy = PricingPolicy()
 
     def show_catalog(self):
         print("\n=== Каталог товарів ===")
@@ -61,25 +86,7 @@ class TechShop:
         self.cart[code] = self.cart.get(code, 0) + quantity
 
     def calculate_totals(self, subtotal):
-        if subtotal >= Decimal("30000"):
-            discount_rate = Decimal("0.10")
-        elif subtotal >= Decimal("10000"):
-            discount_rate = Decimal("0.05")
-        else:
-            discount_rate = Decimal("0")
-
-        discount = (subtotal * discount_rate).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
-        )
-        after_discount = subtotal - discount
-
-        if after_discount >= Decimal("20000"):
-            delivery = Decimal("0.00")
-        else:
-            delivery = Decimal("150.00")
-
-        total = after_discount + delivery
-        return discount_rate, discount, after_discount, delivery, total
+        return self.pricing_policy.calculate_totals(subtotal)
 
     def build_cart_items(self):
         items = []
