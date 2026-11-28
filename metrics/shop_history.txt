@@ -1,0 +1,15 @@
+2b1dceb Initial legacy shop implementation
+
+231	0	shop.py
+ef13d2f Extract shared financial calculation
+
+47	73	shop.py
+425d3b0 Extract cart summary and output methods
+
+55	60	shop.py
+6b05b97 Extract pricing policy class
+
+26	19	shop.py
+2805b2e Simplify menu command dispatch
+
+33	25	shop.py
