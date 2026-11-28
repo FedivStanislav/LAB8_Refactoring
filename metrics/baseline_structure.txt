@@ -1,0 +1,7 @@
+Клас TechShop: 224 рядків
+  __init__: 24 рядків
+  show_catalog: 7 рядків
+  add_to_cart: 26 рядків
+  show_cart: 48 рядків
+  checkout: 76 рядків
+  run: 37 рядків
