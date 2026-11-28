@@ -1,0 +1,77 @@
+
+=== Початкова версія ===
+Клас TechShop: 224 рядків
+  __init__: 24 рядків
+  show_catalog: 7 рядків
+  add_to_cart: 26 рядків
+  show_cart: 48 рядків
+  checkout: 76 рядків
+  run: 37 рядків
+Методів понад 30 рядків: 3
+TechShop.show_cart, TechShop.checkout, TechShop.run
+
+=== Етап 1 ===
+Клас TechShop: 198 рядків
+  __init__: 24 рядків
+  show_catalog: 7 рядків
+  add_to_cart: 24 рядків
+  calculate_totals: 20 рядків
+  show_cart: 28 рядків
+  checkout: 56 рядків
+  run: 32 рядків
+Методів понад 30 рядків: 2
+TechShop.checkout, TechShop.run
+
+=== Етап 2 ===
+Клас TechShop: 193 рядків
+  __init__: 24 рядків
+  show_catalog: 7 рядків
+  add_to_cart: 24 рядків
+  calculate_totals: 20 рядків
+  build_cart_items: 16 рядків
+  print_items: 6 рядків
+  print_totals: 9 рядків
+  build_summary: 21 рядків
+  show_cart: 10 рядків
+  checkout: 13 рядків
+  run: 32 рядків
+Методів понад 30 рядків: 1
+TechShop.run
+
+=== Етап 3 ===
+Клас PricingPolicy: 22 рядків
+  calculate_totals: 20 рядків
+Клас TechShop: 176 рядків
+  __init__: 25 рядків
+  show_catalog: 7 рядків
+  add_to_cart: 24 рядків
+  calculate_totals: 2 рядків
+  build_cart_items: 16 рядків
+  print_items: 6 рядків
+  print_totals: 9 рядків
+  build_summary: 21 рядків
+  show_cart: 10 рядків
+  checkout: 13 рядків
+  run: 32 рядків
+Методів понад 30 рядків: 1
+TechShop.run
+
+=== Етап 4 ===
+Клас PricingPolicy: 22 рядків
+  calculate_totals: 20 рядків
+Клас TechShop: 184 рядків
+  __init__: 25 рядків
+  show_catalog: 7 рядків
+  add_to_cart: 24 рядків
+  calculate_totals: 2 рядків
+  build_cart_items: 16 рядків
+  print_items: 6 рядків
+  print_totals: 9 рядків
+  build_summary: 21 рядків
+  show_cart: 10 рядків
+  checkout: 13 рядків
+  show_menu: 7 рядків
+  add_product_from_input: 10 рядків
+  run: 21 рядків
+Методів понад 30 рядків: 0
+Немає
